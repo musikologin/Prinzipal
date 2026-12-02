@@ -63,6 +63,18 @@ export function todoistTools({ fs, uid }) {
       "Todoist/find-projects": async () => ({ projects: (await all("/projects")).filter(p => !p.is_archived).map(p => ({ id: p.id, name: p.name, color: p.color, isFavorite: !!p.is_favorite, parentId: p.parent_id, inboxProject: !!p.inbox_project })) }),
       "Todoist/find-tasks": async a => ({ tasks: (await all("/tasks" + (a.projectId ? "?project_id=" + encodeURIComponent(a.projectId) : a.labels && a.labels[0] ? "?label=" + encodeURIComponent(a.labels[0]) : ""))).map(conv) }),
       "Todoist/complete-tasks": async a => { const ids = a.ids || []; for (const id of ids) await call("POST", "/tasks/" + encodeURIComponent(id) + "/close"); return { completed: ids }; },
+      "Todoist/update-tasks": async a => {
+        const out = [];
+        for (const t of a.tasks || []) {
+          const b = {};
+          if (t.content != null) b.content = t.content; if (t.description != null) b.description = t.description;
+          if (t.priority) b.priority = 5 - Number(String(t.priority).replace("p", ""));
+          if (t.labels) b.labels = t.labels;
+          if (t.dueString === "remove") b.due_string = "no date"; else if (t.dueString) { if (/^\d{4}-\d{2}-\d{2}$/.test(t.dueString)) b.due_date = t.dueString; else { b.due_string = t.dueString; b.due_lang = "de"; } }
+          out.push(conv(await call("POST", "/tasks/" + encodeURIComponent(t.id), b)));
+        }
+        return { tasks: out };
+      },
       "Todoist/add-tasks": async a => {
         const out = [];
         for (const t of a.tasks || []) {
