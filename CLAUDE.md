@@ -49,6 +49,8 @@ Das Konto darf nur Hosting veröffentlichen und die Prinzipal-APK ablegen. Keine
 - Private Bereiche (Gremiennotizen, Fahrtenbuch, Orgelunterricht, Kasualien, Geburtstage, Leihnoten, Plakate)
   dürfen bei späteren Freigaben für Mitarbeitende nicht sichtbar werden.
 - Fahrtenbuch: Kilometerstände bleiben nach dem Speichern unveränderlich, Korrekturen als neuer Eintrag.
+- Abhaklisten (Sammlung `listen`, z. B. Projekt „Klänge im Advent“): enthalten Namen und Elternkontakte von Kindern. Nicht in die Sicherung aufnehmen;
+  die Liste verschwindet am Löschtag von selbst, sobald die Excel-Tabelle gespeichert wurde. Bild/Ton gilt je Kind, nie pauschal.
 - Personalnotizen (Kreiskantorat) gehen nur auf ausdrücklichen Klick an eine KI.
 - Keine geschützten Texte oder Grafiken einbauen (Bibelübersetzungen, Losungen, Gesangbuch-Cover, Star-Trek-Material).
 - Vertragsvorlage und Steuerangaben sind ungeprüfte Hilfen, keine Rechts- oder Steuerberatung.
