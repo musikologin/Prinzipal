@@ -6,12 +6,12 @@ const crypto = require("crypto");
 admin.initializeApp();
 const db = admin.firestore();
 
-const GESPERRT = new Set(["listen", "settings", "sys", "handschrift", "a"]); // Kinderlisten, Einstellungen mit Schlüsseln, Technik
-const NUR_LESEN = new Set(["fahrten", "zeiten", "auslagen", "wuensche"]);    // Nachweise: nicht über den Konnektor ändern
+const GESPERRT = new Set(["settings", "sys", "handschrift", "a"]);          // Einstellungen mit Schlüsseln, Technik
+const NUR_LESEN = new Set(["fahrten", "zeiten", "auslagen", "wuensche", "listen"]); // Nachweise und Kinderlisten: nicht über den Konnektor ändern
 const BEREICHE = { ensembles: "Ensembles mit Mitgliedern, Probenplan, Probennotizen", gremien: "Gremien und Sitzungsnotizen", veranstaltungen: "Konzerte und Veranstaltungen mit Planung",
   anhang: "Ablage: Notizen, Links, Scans", kollegen: "Kreiskantorat: Kolleginnen und Kollegen, Gespräche", kuenstler: "Künstler und Gäste", noten: "Noten und Leihgaben",
   lieder: "Lieder", reisen: "Reisen und Freizeiten", presse: "Pressearbeit", plakate: "Plakate", umfragen: "Umfragen und Formulare",
-  fahrten: "Fahrtenbuch (nur lesen)", zeiten: "Arbeitszeit (nur lesen)", auslagen: "Auslagen (nur lesen)", wuensche: "Wunschbox (lesen, neue Wünsche über wunsch_einwerfen)" };
+  fahrten: "Fahrtenbuch (nur lesen)", zeiten: "Arbeitszeit (nur lesen)", auslagen: "Auslagen (nur lesen)", wuensche: "Wunschbox (lesen, neue Wünsche über wunsch_einwerfen)", listen: "Abhaklisten für Projekte mit Anwesenheit je Tag (nur lesen; Auswertung über abhakliste_lesen)" };
 
 const keyCache = new Map();
 async function uidFor(token) {
@@ -70,6 +70,22 @@ const TOOLS = [
       return [`${e.name}${e.probe ? " · Probe " + e.probe : ""}`, e.notiz ? "Notiz: " + e.notiz : "", P ? `Nächste Probe ${deDatum(P.next)}: ${pl[iso(P.next)] || "nichts eingetragen"}\nAnsage für ${deDatum(P.danach)}: ${pl[iso(P.danach)] || "nichts eingetragen"}` : "",
         `Mitglieder (${(e.members || []).length}):\n` + (e.members || []).map(m => `- ${m.name}${m.stimme ? " · " + m.stimme : ""}${m.geb ? " · geb. " + m.geb : ""}${m.tel ? " · " + m.tel : ""}${m.mail ? " · " + m.mail : ""}${m.notiz ? " · " + m.notiz : ""}`).join("\n"),
         "Letzte Probennotizen:\n" + ((e.log || []).slice(-8).reverse().map(l => `- ${l.datum}: ${l.text}`).join("\n") || "keine")].filter(Boolean).join("\n\n"); } },
+  { name: "abhakliste_lesen", ro: true, description: "Abhaklisten für Projekte (z. B. „Klänge im Advent“) mit Auswertung: Teilnehmende, Zu- und Absagen, Bild/Ton-Erlaubnis je Kind, Anwesenheit je Tag und je Person. Ohne Angabe einer Liste kommt eine Übersicht aller Listen.", inputSchema: { type: "object", properties: { liste: { type: "string", description: "Titel oder Teil des Titels; leer = alle Listen im Überblick" }, kontakte: { type: "boolean", description: "Elternkontakte mit ausgeben (Standard: nein)" } } },
+    run: async (uid, a) => { const L = (await alle(uid, "listen")).sort((x, y) => (y.ts || 0) - (x.ts || 0)); if (!L.length) return "Es gibt keine Abhaklisten.";
+      const tagD = t => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(t.d || "") || /^(\d{4})-(\d{2})-(\d{2})/.exec(t.d || ""); if (!m) return null; return m[1].length === 4 ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); };
+      const tagTxt = t => { const d = tagD(t); return d ? `${WT[d.getUTCDay()]} ${deDatum(d)}` : String(t.d || ""); };
+      const da = (l, tid) => new Set((l.da || {})[tid] || []);
+      const kopf = l => { const T = l.teiln || [], ok = T.filter(x => x.teil !== "abgesagt"); return `${l.titel || "Abhakliste"}${l.ens ? " · " + l.ens : ""}${l.von ? " · " + l.von + (l.bis ? "–" + l.bis : "") : ""} · ${ok.length} angemeldet${T.length > ok.length ? `, ${T.length - ok.length} abgesagt` : ""} · ${(l.tage || []).length} Tage${l.loeschen ? " · wird gelöscht am " + l.loeschen : ""}`; };
+      const q = String(a.liste || "").toLowerCase().trim();
+      if (!q) return L.map(l => `[${l.id}] ${kopf(l)}`).join("\n") + "\n\nFür die Auswertung einer Liste: abhakliste_lesen mit ihrem Titel.";
+      const hit = L.filter(l => l.id === q || (l.titel || "").toLowerCase().includes(q)); if (hit.length !== 1) throw fehler(hit.length ? `Mehrere Listen passen: ${hit.map(l => l.titel).join(", ")}.` : `Keine Liste „${a.liste}“. Vorhanden: ${L.map(l => l.titel).join(", ")}.`);
+      const l = hit[0], T = (l.teiln || []).slice().sort((x, y) => { const n = s => { const w = String(s || "").trim(); return w.includes(",") ? w : w.split(/\s+/).slice(-1)[0] + " " + w; }; return n(x.name).localeCompare(n(y.name), "de"); });
+      const ok = T.filter(x => x.teil !== "abgesagt"), tage = (l.tage || []).slice().sort((x, y) => (tagD(x) || 0) - (tagD(y) || 0)), h = heute();
+      const proTag = tage.map(t => { const s = da(l, t.id), anw = ok.filter(x => s.has(x.id)), fehlt = ok.filter(x => !s.has(x.id)), vorbei = tagD(t) && tagD(t) <= h;
+        return `- ${tagTxt(t)}: ${anw.length} von ${ok.length} da${vorbei || anw.length ? (fehlt.length && fehlt.length <= 15 ? " · fehlten: " + fehlt.map(x => x.name).join("; ") : fehlt.length ? ` · ${fehlt.length} fehlten` : " · alle da") : " · noch nicht abgehakt"}`; });
+      const proKind = T.map(x => { const n = tage.filter(t => da(l, t.id).has(x.id)).length; return `- ${x.name}: ${x.teil === "abgesagt" ? "abgesagt" : `${n} von ${tage.length} Tagen`} · Bild/Ton: ${x.bt === "ja" ? "ja" : x.bt === "nein" ? "NEIN" : "nicht geklärt"}${a.kontakte && x.kontakt ? " · Kontakt: " + x.kontakt : ""}${x.notiz ? " · " + x.notiz : ""}`; });
+      const btNein = ok.filter(x => x.bt === "nein").map(x => x.name), btOffen = ok.filter(x => x.bt !== "ja" && x.bt !== "nein").map(x => x.name);
+      return [kopf(l), "Anwesenheit je Tag:\n" + (proTag.join("\n") || "keine Tage angelegt"), `Bild/Ton: ${ok.length - btNein.length - btOffen.length} ja${btNein.length ? " · NEIN: " + btNein.join("; ") : ""}${btOffen.length ? " · nicht geklärt: " + btOffen.join("; ") : ""}`, `Je Kind (${T.length}):\n` + proKind.join("\n")].join("\n\n"); } },
   { name: "geburtstage", ro: true, description: "Geburtstage der Ensemblemitglieder in den nächsten Tagen, mit Alter und Hinweis auf runde Geburtstage.", inputSchema: { type: "object", properties: { tage: { type: "integer", description: "Zeitraum ab heute, Standard 14" }, ensemble: { type: "string" } } },
     run: async (uid, a) => { const n = Math.min(Math.max(+a.tage || 14, 1), 366), h = heute(); let E = await alle(uid, "ensembles"); if (a.ensemble) E = [await ensemble(uid, a.ensemble)]; const out = [];
       for (const e of E) for (const m of e.members || []) { const g = geb(m.geb); if (!g) continue; let d = new Date(Date.UTC(h.getUTCFullYear(), g.m - 1, g.t)); if (d < h) d = new Date(Date.UTC(h.getUTCFullYear() + 1, g.m - 1, g.t)); const diff = Math.round((d - h) / 864e5); if (diff > n) continue; const alt = g.j ? d.getUTCFullYear() - g.j : null; out.push({ diff, z: `${WT[d.getUTCDay()]} ${deDatum(d)} · ${m.name}${alt ? " wird " + alt : ""}${alt && alt >= 50 && (alt % 10 === 0 || (alt >= 65 && alt % 5 === 0)) ? " (Jubelgeburtstag)" : ""} · ${e.name}` }); }
@@ -90,7 +106,7 @@ const TOOLS = [
       await schreiben(uid, b, id, neu); return `Gespeichert: ${b}/${id} (${titel(neu)}).`; } }
 ];
 
-const HINWEIS = "Prinzipal ist Sebastians Assistenz-App für die Kirchenmusik in Meiningen (Ensembles, Probenpläne, Gremien, Veranstaltungen, Ablage). Mit diesen Werkzeugen liest und ergänzt du seine Einträge. Bei unklarer Fundstelle zuerst ueberblick oder suchen. Vor eintrag_aendern den Eintrag lesen. Kalendertermine und Todoist-Aufgaben liegen nicht hier. Wünsche zur App selbst gehören in wunsch_einwerfen. Daten von Kindern und Kontaktdaten nur so weit wiedergeben, wie Sebastian es verlangt.";
+const HINWEIS = "Prinzipal ist Sebastians Assistenz-App für die Kirchenmusik in Meiningen (Ensembles, Probenpläne, Gremien, Veranstaltungen, Ablage). Mit diesen Werkzeugen liest und ergänzt du seine Einträge. Bei unklarer Fundstelle zuerst ueberblick oder suchen. Vor eintrag_aendern den Eintrag lesen. Kalendertermine und Todoist-Aufgaben liegen nicht hier. Wünsche zur App selbst gehören in wunsch_einwerfen. Abhaklisten mit Kinderdaten nur lesen, nie ändern; Elternkontakte und Namen von Kindern nur so weit wiedergeben, wie Sebastian es verlangt, und nicht an Dritte weitergeben.";
 
 async function rpc(uid, m) {
   const { method, params = {}, id } = m;

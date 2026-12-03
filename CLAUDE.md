@@ -36,8 +36,9 @@ Adresse und Schlüssel dafür stehen nur in Sebastians Einstellungen (`settings/
 
 `functions/index.js` ist die MCP-Schnittstelle `prinzipalMcp` (Cloud Function, europe-west1), über die Sebastians Claude in jedem Chat
 Prinzipal lesen und ergänzen kann. Zugang über eine geheime Adresse `…/prinzipalMcp/<Schlüssel>`; der Schlüssel liegt nur als
-SHA-256 in Firestore `pz_mcp/<hash>` (`{uid, name}`), nie im Code. Gesperrt sind `listen` (Kinderdaten), `settings`, `sys`, `handschrift`;
-`fahrten`, `zeiten`, `auslagen`, `wuensche` sind nur lesbar. Neue Bereiche der App hier in `BEREICHE` nachtragen.
+SHA-256 in Firestore `pz_mcp/<hash>` (`{uid, name}`), nie im Code. Gesperrt sind `settings`, `sys`, `handschrift`;
+`fahrten`, `zeiten`, `auslagen`, `wuensche` und `listen` (Abhaklisten mit Kinderdaten, Auswertung über `abhakliste_lesen`;
+Elternkontakte nur auf ausdrücklichen Wunsch) sind nur lesbar. Neue Bereiche der App hier in `BEREICHE` nachtragen.
 Die Funktion wird nicht vom GitHub-Workflow veröffentlicht (dessen Konto darf nur Hosting); das macht Melanies Claude mit
 `firebase deploy --only functions:prinzipal`.
 
