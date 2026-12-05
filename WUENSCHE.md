@@ -12,4 +12,4 @@
 - Notenleser, Orgelgrafik.
 - Widget: Aktionen ohne Öffnen der App.
 - Freigaben pro Bereich für Mitarbeitende.
-- Liedanzeige (LED-Tafel Stadtkirche): Knopf „Liedanzeige“ am Liedplan liegt auf dem Zweig `liedanzeige` bereit, noch nicht veröffentlicht. Offen (Rückfrage an Sebastian in der Wunschbox, 05.12.2026): Lieder künftig im Liedplan oder nur im Ablaufplan in Drive? Liturgische Stücke fest hinterlegen? Zeile auch auf der Übersicht? Lesezeichen an der echten Tafel mit mehreren Seiten bestätigt?
+- Liedanzeige (LED-Tafel Stadtkirche): Knopf „Liedanzeige“ am Liedplan ist seit 05.12.2026 veröffentlicht. Offen (Rückfrage an Sebastian in der Wunschbox, 05.12.2026): Lieder künftig im Liedplan oder nur im Ablaufplan in Drive? Liturgische Stücke fest hinterlegen? Zeile auch auf der Übersicht? Lesezeichen an der echten Tafel mit mehreren Seiten bestätigt?
