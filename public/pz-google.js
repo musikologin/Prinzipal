@@ -151,7 +151,8 @@ async function downloadFile(a) {
   const meta = await (await gfetch(`${DRV}/${encodeURIComponent(a.fileId)}?fields=${FIELDS}&supportsAllDrives=true`)).json();
   let r;
   if (/^application\/vnd\.google-apps\./.test(meta.mimeType)) {
-    const exp = /spreadsheet/.test(meta.mimeType) ? "text/csv" : /presentation|drawing/.test(meta.mimeType) ? "application/pdf" : "text/plain";
+    /* exportMimeType: gewünschtes Format für Google-Dateien, z. B. Word für die Liedanzeige aus dem Ablaufplan */
+    const exp = a.exportMimeType || (/spreadsheet/.test(meta.mimeType) ? "text/csv" : /presentation|drawing/.test(meta.mimeType) ? "application/pdf" : "text/plain");
     r = await gfetch(`${DRV}/${encodeURIComponent(a.fileId)}/export?mimeType=${encodeURIComponent(exp)}`);
   } else r = await gfetch(`${DRV}/${encodeURIComponent(a.fileId)}?alt=media&supportsAllDrives=true`);
   return { ...toConn(meta), content: b64(await r.arrayBuffer()) };

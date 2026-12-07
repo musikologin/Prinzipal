@@ -32,9 +32,13 @@ Die Wunschbox liest und bearbeitet Melanie mit ihrem Claude, nicht Sebastians Cl
 Knopf „Bescheid geben“ (Einstellungen, nur Android-App): startet Melanies geplanten Auftrag „Prinzipal: Wunschbox prüfen“.
 Adresse und Schlüssel dafür stehen nur in Sebastians Einstellungen (`settings/wunsch`), nie im Code und nicht in der Sicherung.
 
-Liedanzeige: LED-Tafel in der Stadtkirche mit eigenem WLAN ohne Internet; die App erreicht sie nicht. Der Knopf „Liedanzeige“ (am Liedplan eines
-Gottesdienstes, `tafel(e)`) baut aus `lieder` eine Zeile zum Kopieren: je Lied „Nummer Strophen“, getrennt mit „; “, davor die Farbe der Liednummern
+Liedanzeige: LED-Tafel in der Stadtkirche mit eigenem WLAN ohne Internet; die App erreicht sie nicht. Der Knopf „Liedanzeige“ (an jedem
+Gottesdienst, `tafel(e)`) liefert eine Zeile zum Kopieren: je Lied „Nummer Strophen“, getrennt mit „; “, davor die Farbe der Liednummern
 („violett: …“). An der Tafel trägt Sebastians eigenes Lesezeichen „Lieder“ die Zeile ein. Die Farbregeln (`tafelFarbe`) müssen zu diesem Lesezeichen passen.
+Sebastian plant die Lieder weiter in Word (Ablaufplan in Google Drive), nicht im Liedplan der App: „Aus dem Ablaufplan holen“ (`tafelDoc`, `tafelPick`)
+liest das gewählte Dokument (.docx oder Google-Dokument) und übernimmt jede Angabe „EG Nummer, Strophen“ in der Reihenfolge des Dokuments (`tafelAusText`).
+Nichts ergänzen: keine fest hinterlegten liturgischen Stücke (Gloria Patri, Kyrie …), nur was im Dokument steht. Die Lieder werden dabei nicht gespeichert;
+welches Dokument zu welchem Gottesdienst gehört, merkt sich nur das Gerät. Die Erkennung ist ohne ein echtes Dokument von Sebastian gebaut (Stand 07.12.2026).
 
 ## Konnektor für Claude
 
