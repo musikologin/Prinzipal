@@ -9,3 +9,5 @@ public/Prinzipal.apk
 public/index.html
 *.jks
 .secrets/
+# Zwischenspeicher von firebase-tools (direktes Veröffentlichen)
+.firebase/
