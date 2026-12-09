@@ -1,8 +1,9 @@
 name: Auf Firebase veröffentlichen
+# Seit dem 09.12.2026 startet diese Aktion NICHT mehr bei jedem Push (spart Actions-Minuten).
+# Prinzipal wird direkt aus der Claude-Sitzung veröffentlicht:
+#     bash veroeffentlichen.sh      (baut, prüft, veröffentlicht – siehe CLAUDE.md)
+# Diese Aktion bleibt als Reserve auf Knopfdruck („Run workflow“).
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["app-android/**", "**.md"]
   workflow_dispatch:
 permissions:
   contents: read

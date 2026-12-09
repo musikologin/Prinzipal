@@ -48,21 +48,29 @@ SHA-256 in Firestore `pz_mcp/<hash>` (`{uid, name}`), nie im Code. Gesperrt sind
 `fahrten`, `zeiten`, `auslagen`, `wuensche` und `listen` (Abhaklisten mit Kinderdaten, Auswertung über `abhakliste_lesen`;
 Elternkontakte nur auf ausdrücklichen Wunsch) sind nur lesbar. Neue Bereiche der App hier in `BEREICHE` nachtragen.
 Die Funktion wird nicht vom GitHub-Workflow veröffentlicht (dessen Konto darf nur Hosting); das macht Melanies Claude mit
-`firebase deploy --only functions:prinzipal`.
+`firebase deploy --only functions:prinzipal` bzw. `bash veroeffentlichen.sh --serverteil`.
 
 ## Veröffentlichen
 
-Push auf `main` genügt:
-- `.github/workflows/deploy.yml` baut und veröffentlicht die Seite.
-- `.github/workflows/apk.yml` baut bei Änderungen unter `app-android/` eine neue signierte APK und
+Seit dem 09.12.2026 veröffentlicht ein Push die Seite **nicht mehr von selbst** (spart Actions-Minuten bei GitHub).
+Reihenfolge: **einchecken → pushen → `bash veroeffentlichen.sh`.**
+- `veroeffentlichen.sh` baut die Seite (`build.py`), lädt sie einmal im Browser (Handy und Tablet, `tools/ladeprobe.cjs`),
+  holt die aktuelle APK für den Download-Link aus dem Speicher und veröffentlicht auf https://prinzipal.web.app.
+  Es bricht ab, wenn etwas nicht eingecheckt ist oder der eigene Stand nicht `main` bei GitHub entspricht.
+  `--probe` läuft ohne zu veröffentlichen, `--serverteil` veröffentlicht zusätzlich `functions:prinzipal`.
+- Den Schlüssel dafür nimmt das Skript aus dem privaten Repository musikologin/Journal, das daneben liegen muss
+  (`../journal/.secrets/firebase-sa.json`). In dieses Repository kommt kein Schlüssel.
+- `.github/workflows/deploy.yml` gibt es als Reserve weiter, aber nur noch auf Knopfdruck.
+- `.github/workflows/apk.yml` läuft weiter von selbst: baut bei Änderungen unter `app-android/` eine neue signierte APK und
   aktualisiert den Download https://prinzipal.web.app/Prinzipal.apk.
 
-Die Anmeldung bei Google läuft ohne gespeicherten Schlüssel (Workload Identity, nur für dieses Repository).
-Das Konto darf nur Hosting veröffentlichen und die Prinzipal-APK ablegen. Keine Schlüssel einchecken.
+Die Aktionen bei GitHub melden sich bei Google ohne gespeicherten Schlüssel an (Workload Identity, nur für dieses Repository).
+Ihr Konto darf nur Hosting veröffentlichen und die Prinzipal-APK ablegen. Keine Schlüssel einchecken.
 
 ## Regeln
 
-- Vor dem Push: `python3 build.py` muss durchlaufen; die Seite einmal im Browser laden und auf Konsolenfehler prüfen.
+- Vor dem Push: `python3 build.py` muss durchlaufen; die Seite einmal im Browser laden und auf Konsolenfehler prüfen
+  (`bash veroeffentlichen.sh --probe --ohne-git-pruefung` macht beides, ohne etwas zu veröffentlichen).
 - Daten von Kindern (Kinderchöre): nur mit Datenschutzhinweis, nach Projektende löschen, keine pauschale Fotoerlaubnis.
 - Private Bereiche (Gremiennotizen, Fahrtenbuch, Orgelunterricht, Kasualien, Geburtstage, Leihnoten, Plakate)
   dürfen bei späteren Freigaben für Mitarbeitende nicht sichtbar werden.
